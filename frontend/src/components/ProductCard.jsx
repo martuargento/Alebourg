@@ -124,6 +124,7 @@ const ProductCard = ({
           sessionStorage.setItem('alebourg:product-list-visible-count', String(cantidadVisible));
         }}
         className="product-card-link"
+        draggable={false}
         style={{ textDecoration: 'none', color: 'inherit' }}
       >
         <Card

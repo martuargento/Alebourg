@@ -902,6 +902,15 @@ html[data-theme="light"] button[style*="background: none"]:hover {
   display: flex !important;
   width: 100% !important;
   height: 100% !important;
+  -webkit-user-drag: none;
+}
+
+.product-card-title,
+.product-card-body small,
+.product-card-body > div,
+.product-card-body > div * {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .cardsEstilos {
