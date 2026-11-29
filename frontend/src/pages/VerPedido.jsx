@@ -149,14 +149,18 @@ export default function VerPedido() {
                       }}
                     />
                   )}
-                  <div>
-                    <div className="mb-2" style={{ fontSize: '1.1rem' }}>{producto.titulo}</div>
+                  <div className="flex-grow-1 text-start" style={{ minWidth: 0 }}>
+                    <div className="mb-2 text-start text-break" style={{ fontSize: '1.1rem' }}>
+                      {producto.titulo}
+                    </div>
                     {mostrarCodigo && (
-                      <div className="small text-muted">
+                      <div className="small text-muted text-start">
                         {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
                       </div>
                     )}
-                    {!ocultarPrecios && <div className="opacity-75">${formatearPrecio(precio)} c/u</div>}
+                    {!ocultarPrecios && (
+                      <div className="opacity-75 text-start">{`$${formatearPrecio(precio)} c/u`}</div>
+                    )}
                   </div>
                 </div>
               </Col>
