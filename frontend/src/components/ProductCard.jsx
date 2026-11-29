@@ -95,12 +95,6 @@ const ProductCard = ({
   }, [firmaGaleria, imagenes, indiceImagen]);
 
   const manejarClick = (e) => {
-    if (cancelarClickSeleccion.current) {
-      cancelarClickSeleccion.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
     e.preventDefault();
     e.stopPropagation();
     agregarAlCarrito(producto);
@@ -127,7 +121,13 @@ const ProductCard = ({
       <Link
         to={`/producto/${producto.id}`}
         state={{ from: `${location.pathname}${location.search}` }}
-        onClick={() => {
+        onClick={(evento) => {
+          if (cancelarClickSeleccion.current) {
+            cancelarClickSeleccion.current = false;
+            evento.preventDefault();
+            evento.stopPropagation();
+            return;
+          }
           sessionStorage.setItem('alebourg:product-list-scroll', String(window.scrollY));
           sessionStorage.setItem('alebourg:product-list-visible-count', String(cantidadVisible));
         }}
