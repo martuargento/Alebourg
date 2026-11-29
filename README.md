@@ -94,6 +94,13 @@ configuración global en `app_settings`. Arrastrar productos guarda cada cambio
 en Supabase automáticamente; apagar la opción solo desactiva el reordenamiento
 y no restaura el orden anterior.
 
+En web y app, el administrador puede activar **Modo pedido al proveedor** para
+ocultar precios de venta, descuentos, costos y ganancias en tarjetas, fichas y
+carrito. El modo muestra automáticamente el código del proveedor junto a la
+foto y el título. En la web, el PDF y el mensaje de WhatsApp del carrito también
+omiten los precios. La preferencia se guarda por separado en cada navegador o
+dispositivo; solo afecta la sesión admin y no cambia lo que ven los clientes.
+
 Como administrador, usá **Importar CSV** en el menú web para cargar el catálogo
 completo del proveedor y revisar el resumen antes de confirmar. El CSV debe
 contener exactamente `categoria,id,imagen,precio,titulo` (en cualquier orden),

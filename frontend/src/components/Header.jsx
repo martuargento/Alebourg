@@ -80,7 +80,12 @@ const Header = () => {
 
   const cantidadTotal = carrito.reduce((total, p) => total + p.cantidad, 0);
   const estaLogueado = esAdmin;
-  const { mostrarPreciosAdmin, toggleMostrarPreciosAdmin } = usarAdminConfig();
+  const {
+    mostrarPreciosAdmin,
+    toggleMostrarPreciosAdmin,
+    modoPedidoProveedor,
+    toggleModoPedidoProveedor,
+  } = usarAdminConfig();
 
   return (
     <>
@@ -192,6 +197,26 @@ const Header = () => {
                   style={{ fontSize: '0.85rem', cursor: 'pointer' }}
                 >
                   Mostrar precios admin
+                </label>
+              </div>
+            )}
+            {esAdmin && (
+              <div className="form-check form-switch">
+                <input
+                  className="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="modoPedidoProveedorSwitch"
+                  checked={modoPedidoProveedor}
+                  onChange={toggleModoPedidoProveedor}
+                  style={{ cursor: 'pointer' }}
+                />
+                <label
+                  className="form-check-label text-white"
+                  htmlFor="modoPedidoProveedorSwitch"
+                  style={{ fontSize: '0.85rem', cursor: 'pointer' }}
+                >
+                  Modo proveedor (sin precios)
                 </label>
               </div>
             )}
@@ -506,6 +531,28 @@ const Header = () => {
                         style={{ fontSize: '0.85rem', cursor: 'pointer', color: 'var(--text-color)' }}
                       >
                         Mostrar precios admin
+                      </label>
+                    </div>
+                  </li>
+                )}
+                {esAdmin && (
+                  <li className="mobile-menu-item" style={{ marginTop: '0.75rem' }}>
+                    <div className="form-check form-switch d-flex justify-content-center align-items-center gap-2">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        id="modoPedidoProveedorSwitchMobile"
+                        checked={modoPedidoProveedor}
+                        onChange={toggleModoPedidoProveedor}
+                        style={{ cursor: 'pointer' }}
+                      />
+                      <label
+                        className="form-check-label"
+                        htmlFor="modoPedidoProveedorSwitchMobile"
+                        style={{ fontSize: '0.85rem', cursor: 'pointer', color: 'var(--text-color)' }}
+                      >
+                        Modo proveedor (sin precios)
                       </label>
                     </div>
                   </li>

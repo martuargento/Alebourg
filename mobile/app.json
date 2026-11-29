@@ -2,7 +2,7 @@
   "expo": {
     "name": "Alebourg",
     "slug": "alebourg-mobile",
-    "version": "1.0.8",
+    "version": "1.0.10",
     "scheme": "alebourg",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.alebourg.mobile",
-      "versionCode": 9,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/app-icon.png"

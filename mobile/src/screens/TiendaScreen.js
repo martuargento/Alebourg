@@ -26,6 +26,7 @@ import { useCatalogo } from '../context/CatalogoContext'
 import { useTema } from '../context/TemaContext'
 import { obtenerPrecioFinal, parsearPrecio } from '../utils/precios'
 import { useAuth } from '../context/AuthContext'
+import { useAdminPreferencias } from '../context/AdminPreferenciasContext'
 import {
   guardarConfiguracionProductos,
   obtenerConfiguracionProductos,
@@ -68,6 +69,7 @@ export default function TiendaScreen({ navigation }) {
     cargarCatalogo,
   } = useCatalogo()
   const { isAdmin, cargandoSesion } = useAuth()
+  const { mostrarIdsProductos, modoPedidoProveedor } = useAdminPreferencias()
   const { agregarAlCarrito } = useAccionesCarrito()
   const listaRef = useRef(null)
   const [cantidadColumnas, setCantidadColumnas] = useState(2)
@@ -200,7 +202,7 @@ export default function TiendaScreen({ navigation }) {
     const filtrados = productos.filter((producto) => (
       (!categoriaSeleccionada
         || normalizar(producto.categoria) === normalizar(categoriaSeleccionada))
-      && (!texto || normalizar(`${producto.titulo} ${producto.categoria}`).includes(texto))
+      && (!texto || normalizar(`${producto.titulo} ${producto.categoria} ${producto.id}`).includes(texto))
     ))
     const ordenarPorGanancia = ORDENES_GANANCIA.includes(ordenPrecio)
     if (
@@ -435,7 +437,7 @@ export default function TiendaScreen({ navigation }) {
   ])
 
   async function moverDestacado(listaId, productoId, desplazamiento) {
-    if (!isAdmin || !configuracionAdmin || guardandoOrden) return
+    if (!isAdmin || !configuracionAdmin?.ordenPersonalizadoActivo || guardandoOrden) return
     setGuardandoOrden(true)
     try {
       const configuracionActual = await obtenerConfiguracionProductos()
@@ -459,6 +461,7 @@ export default function TiendaScreen({ navigation }) {
 
   function renderizarDestacados(titulo, lista, listaId) {
     if (!lista?.length || busqueda || categoriaSeleccionada) return null
+    const puedeReordenar = isAdmin && Boolean(configuracionAdmin?.ordenPersonalizadoActivo)
     return (
       <View style={estilos.seccionDestacada}>
         <Text style={estilos.tituloDestacados}>{titulo}</Text>
@@ -487,16 +490,27 @@ export default function TiendaScreen({ navigation }) {
                     accessibilityLabel={`${producto.titulo}, foto del producto`}
                     style={estilos.imagenDestacada}
                   />
-                  <Text numberOfLines={2} style={estilos.nombreDestacado}>{producto.titulo}</Text>
-                  {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
-                  {producto.enOferta && precio < precioNormal && (
-                    <Text style={estilos.precioAnterior}>{precioNormal.toLocaleString('es-AR')}</Text>
-                  )}
-                  <Text style={estilos.precioDestacado}>
-                    ${precio.toLocaleString('es-AR')}
+                  <Text selectable={isAdmin} numberOfLines={2} style={estilos.nombreDestacado}>
+                    {producto.titulo}
                   </Text>
+                  {isAdmin && (mostrarIdsProductos || modoPedidoProveedor) && (
+                    <Text selectable style={estilos.codigoDestacado}>
+                      {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+                    </Text>
+                  )}
+                  {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
+                  {!(isAdmin && modoPedidoProveedor) && producto.enOferta && precio < precioNormal && (
+                    <Text selectable={isAdmin} style={estilos.precioAnterior}>
+                      {precioNormal.toLocaleString('es-AR')}
+                    </Text>
+                  )}
+                  {!(isAdmin && modoPedidoProveedor) && (
+                    <Text selectable={isAdmin} style={estilos.precioDestacado}>
+                      ${precio.toLocaleString('es-AR')}
+                    </Text>
+                  )}
                 </Pressable>
-                {isAdmin && (
+                {puedeReordenar && (
                   <View style={estilos.controlesDestacados}>
                     <Pressable
                       accessibilityRole="button"
@@ -769,6 +783,7 @@ function crearEstilos(colores) {
   filaProductos: { gap: 10 },
   itemProducto: { flex: 1, aspectRatio: 175 / 275 },
   itemProductoUnaColumna: { width: '100%', minHeight: 440 },
+  codigoDestacado: { color: colores.secundaria, fontSize: 11, textAlign: 'center' },
   botonVolverArriba: {
     position: 'absolute',
     right: 14,

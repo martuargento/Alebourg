@@ -9,6 +9,7 @@ import DetalleProductoScreen from '../screens/DetalleProductoScreen'
 import LoginAdminScreen from '../screens/LoginAdminScreen'
 import AdminRangosScreen from '../screens/AdminRangosScreen'
 import AdminProductoScreen from '../screens/AdminProductoScreen'
+import AdminImportarCatalogoScreen from '../screens/AdminImportarCatalogoScreen'
 import { useTema } from '../context/TemaContext'
 import { useCantidadCarrito } from '../context/CarritoContext'
 
@@ -81,6 +82,7 @@ export default function AppNavigator() {
       <Stack.Screen name="IniciarSesion" component={LoginAdminScreen} />
       <Stack.Screen name="AdminRangos" component={AdminRangosScreen} />
       <Stack.Screen name="AdminProducto" component={AdminProductoScreen} />
+      <Stack.Screen name="AdminImportarCatalogo" component={AdminImportarCatalogoScreen} />
     </Stack.Navigator>
   )
 }

@@ -60,9 +60,10 @@ function TarjetaProducto({
 }) {
   const { colores } = useTema()
   const { isAdmin } = useAuth()
-  const { mostrarPreciosAdmin } = useAdminPreferencias()
+  const { mostrarPreciosAdmin, mostrarIdsProductos, modoPedidoProveedor } = useAdminPreferencias()
   const estilos = crearEstilos(colores)
-  const mostrarDetalleAdmin = isAdmin && mostrarPreciosAdmin
+  const ocultarPrecios = isAdmin && modoPedidoProveedor
+  const mostrarDetalleAdmin = isAdmin && mostrarPreciosAdmin && !ocultarPrecios
   const precioProveedor = mostrarDetalleAdmin ? parsearPrecio(producto.precio) : 0
   const precio = obtenerPrecioFinal(producto, configuracionPrecios)
   const precioRegular = producto.enOferta
@@ -100,6 +101,7 @@ function TarjetaProducto({
           centrarContenido && estilos.detallesCentrados,
         ]}>
           <Text
+            selectable={isAdmin}
             style={[
               estilos.nombre,
               compacta && estilos.nombreCompacto,
@@ -110,23 +112,32 @@ function TarjetaProducto({
           >
             {compacta ? formatearTituloCompacto(producto.titulo) : producto.titulo}
           </Text>
-          {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
-          {tieneDescuento && (
-            <Text style={estilos.precioAnterior}>{formatearPrecio(precioRegular)}</Text>
+          {isAdmin && (mostrarIdsProductos || modoPedidoProveedor) && (
+            <Text selectable style={estilos.codigoProducto}>
+              {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+            </Text>
           )}
-          <Text style={[
-            estilos.precio,
-            compacta && estilos.precioCompacto,
-            centrarContenido && estilos.precioCentrado,
-          ]}>
-            {formatearPrecio(precio)}
-          </Text>
+          {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
+          {!ocultarPrecios && tieneDescuento && (
+            <Text selectable={isAdmin} style={estilos.precioAnterior}>
+              {formatearPrecio(precioRegular)}
+            </Text>
+          )}
+          {!ocultarPrecios && (
+            <Text style={[
+              estilos.precio,
+              compacta && estilos.precioCompacto,
+              centrarContenido && estilos.precioCentrado,
+            ]} selectable={isAdmin}>
+              {formatearPrecio(precio)}
+            </Text>
+          )}
           {mostrarDetalleAdmin && (
             <View style={estilos.detallesAdmin}>
-              <Text style={estilos.precioAdmin}>
+              <Text selectable style={estilos.precioAdmin}>
                 Proveedor: {formatearPrecio(precioProveedor)}
               </Text>
-              <Text style={estilos.gananciaAdmin}>
+              <Text selectable style={estilos.gananciaAdmin}>
                 Ganancia: {formatearPrecio(ganancia)}
               </Text>
             </View>
@@ -163,6 +174,7 @@ function crearEstilos(colores) {
     elevation: 2,
   },
   tarjetaCompacta: { borderRadius: 8 },
+  codigoProducto: { color: colores.secundaria, fontSize: 11 },
   etiquetaOferta: { color: colores.error, fontSize: 10, fontWeight: '900' },
   precioAnterior: { color: colores.secundaria, fontSize: 11, textDecorationLine: 'line-through' },
   contenidoProducto: { flex: 1 },

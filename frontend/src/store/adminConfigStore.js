@@ -21,11 +21,15 @@ const adminConfigStorage = createJSONStorage(() => ({
 export const useAdminConfigStore = create(persist((set) => ({
   mostrarPreciosAdmin: true,
   mostrarIdsProductos: false,
+  modoPedidoProveedor: false,
   toggleMostrarPreciosAdmin: () => set((state) => ({
     mostrarPreciosAdmin: !state.mostrarPreciosAdmin,
   })),
   toggleMostrarIdsProductos: () => set((state) => ({
     mostrarIdsProductos: !state.mostrarIdsProductos,
+  })),
+  toggleModoPedidoProveedor: () => set((state) => ({
+    modoPedidoProveedor: !state.modoPedidoProveedor,
   })),
 }), {
   name: 'mostrarPreciosAdmin',
@@ -33,5 +37,6 @@ export const useAdminConfigStore = create(persist((set) => ({
   partialize: (state) => ({
     mostrarPreciosAdmin: state.mostrarPreciosAdmin,
     mostrarIdsProductos: state.mostrarIdsProductos,
+    modoPedidoProveedor: state.modoPedidoProveedor,
   }),
 }));

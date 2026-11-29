@@ -33,7 +33,8 @@ export default function DetalleProductoScreen({ route, navigation }) {
   const { productos, configuracionPrecios } = useCatalogo()
   const { agregarAlCarrito } = useAccionesCarrito()
   const { isAdmin } = useAuth()
-  const { mostrarPreciosAdmin } = useAdminPreferencias()
+  const { mostrarPreciosAdmin, mostrarIdsProductos, modoPedidoProveedor } = useAdminPreferencias()
+  const ocultarPrecios = isAdmin && modoPedidoProveedor
   const [mostrarImagenCompleta, setMostrarImagenCompleta] = useState(false)
   const [indiceImagen, setIndiceImagen] = useState(0)
   const [anchoGaleria, setAnchoGaleria] = useState(0)
@@ -180,22 +181,31 @@ export default function DetalleProductoScreen({ route, navigation }) {
             {!!producto.categoria && (
               <Text style={estilos.categoria}>{producto.categoria}</Text>
             )}
-            <Text style={estilos.titulo}>{producto.titulo}</Text>
-            {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
-            {tieneDescuento && (
-              <Text style={estilos.precioAnterior}>{formatearPrecio(precioRegular)}</Text>
+            <Text selectable={isAdmin} style={estilos.titulo}>{producto.titulo}</Text>
+            {isAdmin && (mostrarIdsProductos || modoPedidoProveedor) && (
+              <Text selectable style={estilos.categoria}>
+                {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+              </Text>
             )}
-            {isAdmin && mostrarPreciosAdmin && (
+            {producto.enOferta && <Text style={estilos.etiquetaOferta}>OFERTA</Text>}
+            {!ocultarPrecios && tieneDescuento && (
+              <Text selectable={isAdmin} style={estilos.precioAnterior}>
+                {formatearPrecio(precioRegular)}
+              </Text>
+            )}
+            {isAdmin && mostrarPreciosAdmin && !ocultarPrecios && (
               <View style={estilos.detallesAdmin}>
-                <Text style={estilos.precioProveedor}>
+                <Text selectable style={estilos.precioProveedor}>
                   Proveedor: {formatearPrecio(precioProveedor)}
                 </Text>
-                <Text style={estilos.ganancia}>
+                <Text selectable style={estilos.ganancia}>
                   Ganancia: {formatearPrecio(ganancia)}
                 </Text>
               </View>
             )}
-            <Text style={estilos.precio}>{formatearPrecio(precio)}</Text>
+            {!ocultarPrecios && (
+              <Text selectable={isAdmin} style={estilos.precio}>{formatearPrecio(precio)}</Text>
+            )}
             <Text style={estilos.nota}>
               Consultá disponibilidad y coordiná tu compra por WhatsApp.
             </Text>

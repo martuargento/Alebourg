@@ -44,8 +44,9 @@ const ProductCard = ({
   const inicioPuntero = useRef(null);
   const cancelarClickSeleccion = useRef(false);
   const { agregarAlCarrito } = usarCarrito();
-  const { mostrarPreciosAdmin, mostrarIdsProductos } = usarAdminConfig();
+  const { mostrarPreciosAdmin, mostrarIdsProductos, modoPedidoProveedor } = usarAdminConfig();
   const { isAdmin: esAdmin } = useAuth();
+  const ocultarPrecios = esAdmin && modoPedidoProveedor;
 
   useEffect(() => {
     const tiempoTranscurrido = Math.max(0, Date.now() - inicioCarrusel + desfaseMs);
@@ -190,33 +191,35 @@ const ProductCard = ({
           </div>
           <Card.Body className="product-card-body d-flex flex-column p-2">
             <Card.Title className="product-card-title mb-1 text-break">{producto.titulo}</Card.Title>
-            {esAdmin && mostrarIdsProductos && (
+            {esAdmin && (mostrarIdsProductos || modoPedidoProveedor) && (
               <small className="text-muted mb-1">
                 {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
               </small>
             )}
-            <div>
-            {esAdmin && mostrarPreciosAdmin && (
-              <div style={{ marginBottom: '4px' }}>
-                <div style={{ fontSize: '0.8rem', color: 'rgba(97, 68, 159, 0.52)' }}>
-                  Proveedor: ${formatearPrecio(precioProveedor)}
+            {!ocultarPrecios && (
+              <div>
+                {esAdmin && mostrarPreciosAdmin && (
+                  <div style={{ marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.8rem', color: 'rgba(97, 68, 159, 0.52)' }}>
+                      Proveedor: ${formatearPrecio(precioProveedor)}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'rgb(7, 56, 25)' }}>
+                      Ganancia: ${formatearPrecio(ganancia)}
+                    </div>
+                  </div>
+                )}
+                <div>Precio:</div>
+                <div className="product-card-price-meta">
+                  {producto.enOferta && <span className="badge text-bg-danger">OFERTA</span>}
+                  {tieneDescuento && (
+                    <small className="text-decoration-line-through text-secondary">
+                      ${formatearPrecio(precioRegular)}
+                    </small>
+                  )}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'rgb(7, 56, 25)' }}>
-                  Ganancia: ${formatearPrecio(ganancia)}
-                </div>
+                <h4>${precioAjustado}</h4>
               </div>
             )}
-              <div>Precio:</div>
-              <div className="product-card-price-meta">
-                {producto.enOferta && <span className="badge text-bg-danger">OFERTA</span>}
-                {tieneDescuento && (
-                  <small className="text-decoration-line-through text-secondary">
-                    ${formatearPrecio(precioRegular)}
-                  </small>
-                )}
-              </div>
-              <h4>${precioAjustado}</h4>
-            </div>
             <Button
               onClick={manejarClick}
               className="boton-productos mt-2 w-100"

@@ -30,7 +30,14 @@ const SEGUNDOS_MAXIMOS_CARRUSEL = 60
 export default function CuentaScreen({ navigation }) {
   const { colores } = useTema()
   const { email, isAdmin, cargandoSesion, cerrarSesion } = useAuth()
-  const { mostrarPreciosAdmin, alternarPreciosAdmin } = useAdminPreferencias()
+  const {
+    mostrarPreciosAdmin,
+    alternarPreciosAdmin,
+    mostrarIdsProductos,
+    alternarIdsProductos,
+    modoPedidoProveedor,
+    alternarModoPedidoProveedor,
+  } = useAdminPreferencias()
   const { productos } = useCatalogo()
   const [configuracionProductos, setConfiguracionProductos] = useState(null)
   const [guardandoOrden, setGuardandoOrden] = useState(false)
@@ -164,6 +171,40 @@ export default function CuentaScreen({ navigation }) {
         <View style={estilos.tarjeta}>
           <View style={estilos.filaPreferencia}>
             <View style={estilos.textosPreferencia}>
+              <Text style={estilos.titulo}>Modo pedido al proveedor</Text>
+              <Text style={estilos.descripcion}>
+                Oculta precios en tarjetas, fichas, carrito y mensaje de WhatsApp; muestra el código para compartirlo.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Ocultar precios y mostrar códigos para pedidos al proveedor"
+              value={modoPedidoProveedor}
+              onValueChange={() => alternarModoPedidoProveedor().catch((error) => {
+                Alert.alert('No se pudo guardar la preferencia', error.message)
+              })}
+              trackColor={{ false: colores.linea, true: colores.exito }}
+              thumbColor={colores.superficie}
+            />
+          </View>
+          <View style={estilos.filaPreferencia}>
+            <View style={estilos.textosPreferencia}>
+              <Text style={estilos.titulo}>Mostrar códigos de productos</Text>
+              <Text style={estilos.descripcion}>
+                Muestra el código del proveedor en las tarjetas para identificar productos.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Mostrar códigos de productos"
+              value={mostrarIdsProductos}
+              onValueChange={() => alternarIdsProductos().catch((error) => {
+                Alert.alert('No se pudo guardar la preferencia', error.message)
+              })}
+              trackColor={{ false: colores.linea, true: colores.exito }}
+              thumbColor={colores.superficie}
+            />
+          </View>
+          <View style={estilos.filaPreferencia}>
+            <View style={estilos.textosPreferencia}>
               <Text style={estilos.titulo}>Mostrar precios admin</Text>
               <Text style={estilos.descripcion}>
                 Muestra el precio de proveedor y la ganancia en los productos.
@@ -187,6 +228,11 @@ export default function CuentaScreen({ navigation }) {
           <Boton
             titulo="Agregar producto manual"
             onPress={() => navigation.navigate('AdminProducto')}
+          />
+          <Boton
+            titulo="Importar catálogo y revisar"
+            variante="secundario"
+            onPress={() => navigation.navigate('AdminImportarCatalogo')}
           />
           <View style={estilos.filaPreferencia}>
             <View style={estilos.textosPreferencia}>

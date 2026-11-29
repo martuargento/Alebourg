@@ -20,8 +20,13 @@ const DetalleProducto = () => {
   const { data: producto, isLoading: loading, error } = useProducto(id);
   const { data: configuracionPrecios } = usePreciosConfig();
   const { agregarAlCarrito } = usarCarrito();
-  const { mostrarPreciosAdmin } = usarAdminConfig();
+  const {
+    mostrarPreciosAdmin,
+    mostrarIdsProductos,
+    modoPedidoProveedor,
+  } = usarAdminConfig();
   const { isAdmin: esAdmin } = useAuth();
+  const ocultarPrecios = esAdmin && modoPedidoProveedor;
   const [isDark, setIsDark] = useState(
     () => document.documentElement.getAttribute('data-theme') === 'dark',
   );
@@ -193,45 +198,51 @@ const DetalleProducto = () => {
                     textAlign: 'center',
                     color: isDark ? '#ffffff' : '#000000'
                   }}>{producto.titulo}</h2>
-                  
-                  <div className="precio-container" style={{
-                    marginBottom: '1.5rem',
-                    position: 'relative',
-                    padding: '1.5rem',
-                    textAlign: 'center'
-                  }}>
-                    {esAdmin && mostrarPreciosAdmin && (
-                      <div style={{ marginBottom: '4px' }}>
-                        <div style={{ fontSize: '0.8rem', color: isDark ? 'rgba(150, 120, 200, 0.9)' : 'rgba(97, 68, 159, 0.52)' }}>
-                          Proveedor: ${formatearPrecio(precioProveedor)}
-                        </div>
-                        <div style={{ fontSize: '0.8rem', color: isDark ? 'rgb(50, 200, 100)' : 'rgb(7, 56, 25)' }}>
-                          Ganancia: ${formatearPrecio(ganancia)}
-                        </div>
-                      </div>
-                    )}
-                    <div style={{
-                      fontSize: '0.9rem',
-                      opacity: '0.8',
-                      marginBottom: '4px',
-                      color: isDark ? '#ffffff' : '#000000'
-                    }}>
-                      Precio:
+                  {esAdmin && (mostrarIdsProductos || modoPedidoProveedor) && (
+                    <div className="text-center text-muted mb-3">
+                      {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
                     </div>
-                    {producto.enOferta && <div className="badge text-bg-danger mb-2">OFERTA</div>}
-                    {tieneDescuento && (
-                      <div style={{ textDecoration: 'line-through', color: '#888', fontSize: '1.2rem' }}>
-                        ${formatearPrecio(precioRegular)}
-                      </div>
-                    )}
-                    <div style={{
-                      fontSize: 'clamp(2.5rem, 8vw, 3.5rem)',
-                      fontWeight: '800',
-                      color: '#00ff44'
+                  )}
+                  {!ocultarPrecios && (
+                    <div className="precio-container" style={{
+                      marginBottom: '1.5rem',
+                      position: 'relative',
+                      padding: '1.5rem',
+                      textAlign: 'center'
                     }}>
-                      ${precioAjustado}
+                      {esAdmin && mostrarPreciosAdmin && (
+                        <div style={{ marginBottom: '4px' }}>
+                          <div style={{ fontSize: '0.8rem', color: isDark ? 'rgba(150, 120, 200, 0.9)' : 'rgba(97, 68, 159, 0.52)' }}>
+                            Proveedor: ${formatearPrecio(precioProveedor)}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: isDark ? 'rgb(50, 200, 100)' : 'rgb(7, 56, 25)' }}>
+                            Ganancia: ${formatearPrecio(ganancia)}
+                          </div>
+                        </div>
+                      )}
+                      <div style={{
+                        fontSize: '0.9rem',
+                        opacity: '0.8',
+                        marginBottom: '4px',
+                        color: isDark ? '#ffffff' : '#000000'
+                      }}>
+                        Precio:
+                      </div>
+                      {producto.enOferta && <div className="badge text-bg-danger mb-2">OFERTA</div>}
+                      {tieneDescuento && (
+                        <div style={{ textDecoration: 'line-through', color: '#888', fontSize: '1.2rem' }}>
+                          ${formatearPrecio(precioRegular)}
+                        </div>
+                      )}
+                      <div style={{
+                        fontSize: 'clamp(2.5rem, 8vw, 3.5rem)',
+                        fontWeight: '800',
+                        color: '#00ff44'
+                      }}>
+                        ${precioAjustado}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="categoria-container" style={{
                     marginBottom: '1.5rem',

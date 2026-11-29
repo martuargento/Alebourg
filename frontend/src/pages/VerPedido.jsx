@@ -7,10 +7,11 @@ import { useAuth } from '../hooks/useAuth';
 import { trackEvent } from '../api/analytics';
 import { obtenerPrecioFinal, formatearPrecio, parsearPrecio } from '../utils/preciosUtils';
 import { usePreciosConfig } from '../hooks/useConfiguracion';
+import { useAdminConfigStore } from '../store/adminConfigStore';
 
 const numeroWhatsApp = '5491133328382';
 
-function generarPdfPedido(productos, total) {
+function generarPdfPedido(productos, total, ocultarPrecios) {
   const documento = new jsPDF();
   const fecha = new Date();
   let posicionY = 20;
@@ -36,32 +37,41 @@ function generarPdfPedido(productos, total) {
       posicionY = 20;
     }
 
-    const nombre = documento.splitTextToSize(`${index + 1}. ${producto.titulo}`, 150);
+    const codigo = producto.manual ? 'ID interno' : 'Código proveedor';
+    const nombreProducto = ocultarPrecios
+      ? `${producto.titulo} (${codigo}: ${producto.id})`
+      : producto.titulo;
+    const nombre = documento.splitTextToSize(`${index + 1}. ${nombreProducto}`, 150);
     documento.text(nombre, 20, posicionY);
     posicionY += nombre.length * 5;
-    documento.text(
-      `${producto.cantidad} x $${formatearPrecio(precio)} = $${formatearPrecio(subtotal)}`,
-      25,
-      posicionY,
-    );
+    const detalle = ocultarPrecios
+      ? `Cantidad: ${producto.cantidad}`
+      : `${producto.cantidad} x $${formatearPrecio(precio)} = $${formatearPrecio(subtotal)}`;
+    documento.text(detalle, 25, posicionY);
   });
 
-  posicionY += 15;
-  if (posicionY > 265) {
-    documento.addPage();
-    posicionY = 20;
+  if (!ocultarPrecios) {
+    posicionY += 15;
+    if (posicionY > 265) {
+      documento.addPage();
+      posicionY = 20;
+    }
+    documento.setFont('helvetica', 'bold');
+    documento.setFontSize(12);
+    documento.text(`Total a pagar: $${formatearPrecio(total)}`, 20, posicionY);
   }
-  documento.setFont('helvetica', 'bold');
-  documento.setFontSize(12);
-  documento.text(`Total a pagar: $${formatearPrecio(total)}`, 20, posicionY);
   documento.save(`pedido_alebourg_${fecha.toISOString().slice(0, 10)}_${Date.now()}.pdf`);
 }
 
-function crearMensajePedido(productos, total) {
-  const lineas = productos.map(({ producto, precio, subtotal }) => (
-    `- ${producto.titulo}: ${producto.cantidad} x $${formatearPrecio(precio)} = $${formatearPrecio(subtotal)}`
-  ));
-  lineas.push('', `Total a pagar: $${formatearPrecio(total)}`);
+function crearMensajePedido(productos, total, ocultarPrecios) {
+  const lineas = productos.map(({ producto, precio, subtotal }) => {
+    if (ocultarPrecios) {
+      const codigo = producto.manual ? 'ID interno' : 'Código proveedor';
+      return `- ${producto.titulo} (${codigo}: ${producto.id}) x ${producto.cantidad}`;
+    }
+    return `- ${producto.titulo}: ${producto.cantidad} x $${formatearPrecio(precio)} = $${formatearPrecio(subtotal)}`;
+  });
+  if (!ocultarPrecios) lineas.push('', `Total a pagar: $${formatearPrecio(total)}`);
   lineas.push('', 'Se generó un PDF con el detalle del pedido para adjuntar.');
   return `Alebourg, quiero realizar el siguiente pedido:\n\n${lineas.join('\n')}`;
 }
@@ -75,8 +85,14 @@ export default function VerPedido() {
     vaciarCarrito,
   } = useCarritoStore();
   const { isAdmin } = useAuth();
+  const {
+    mostrarIdsProductos,
+    modoPedidoProveedor,
+  } = useAdminConfigStore();
   const { data: configuracionPrecios } = usePreciosConfig();
   const carritoAlAbrir = useRef(carrito);
+  const ocultarPrecios = isAdmin && modoPedidoProveedor;
+  const mostrarCodigo = isAdmin && (mostrarIdsProductos || modoPedidoProveedor);
 
   useEffect(() => {
     trackEvent('view_cart', {
@@ -98,8 +114,8 @@ export default function VerPedido() {
   ), 0);
 
   const realizarPedido = () => {
-    generarPdfPedido(lineas, total);
-    const mensaje = crearMensajePedido(lineas, total);
+    generarPdfPedido(lineas, total, ocultarPrecios);
+    const mensaje = crearMensajePedido(lineas, total, ocultarPrecios);
     window.open(`https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
   };
 
@@ -118,10 +134,37 @@ export default function VerPedido() {
           <div key={producto.id} className="mb-4 cart-item" style={{ borderRadius: 8, padding: 20 }}>
             <Row className="align-items-center">
               <Col xs={12} md={6}>
-                <div className="mb-2" style={{ fontSize: '1.1rem' }}>{producto.titulo}</div>
-                <div className="opacity-75">${formatearPrecio(precio)} c/u</div>
+                <div className="d-flex align-items-center gap-3">
+                  {producto.imagen && (
+                    <img
+                      src={producto.imagen}
+                      alt={producto.titulo}
+                      style={{
+                        width: 76,
+                        height: 76,
+                        objectFit: 'contain',
+                        borderRadius: 8,
+                        backgroundColor: '#fff',
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
+                  <div>
+                    <div className="mb-2" style={{ fontSize: '1.1rem' }}>{producto.titulo}</div>
+                    {mostrarCodigo && (
+                      <div className="small text-muted">
+                        {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+                      </div>
+                    )}
+                    {!ocultarPrecios && <div className="opacity-75">${formatearPrecio(precio)} c/u</div>}
+                  </div>
+                </div>
               </Col>
-              <Col xs={12} md={3} className="my-3 my-md-0 d-flex justify-content-center">
+              <Col
+                xs={12}
+                md={ocultarPrecios ? 6 : 3}
+                className="my-3 my-md-0 d-flex justify-content-center"
+              >
                 <div className="d-flex align-items-center">
                   <Button
                     variant="link"
@@ -150,28 +193,32 @@ export default function VerPedido() {
                   </Button>
                 </div>
               </Col>
-              <Col xs={12} md={3} className="text-md-end text-center">
-                <div style={{ fontSize: '1.2rem', fontWeight: 500 }}>
-                  ${formatearPrecio(subtotal)}
-                </div>
-              </Col>
+              {!ocultarPrecios && (
+                <Col xs={12} md={3} className="text-md-end text-center">
+                  <div style={{ fontSize: '1.2rem', fontWeight: 500 }}>
+                    ${formatearPrecio(subtotal)}
+                  </div>
+                </Col>
+              )}
             </Row>
           </div>
         ))}
 
-        <div className="mt-4 mb-4 p-3 cart-total" style={{ borderRadius: 8 }}>
-          <Row className="align-items-center mt-3">
-            <Col><span className="h4 fw-bold">Total a pagar:</span></Col>
-            <Col className="text-end">
-              <span className="h3 fw-bold text-success">${formatearPrecio(total)}</span>
-            </Col>
-          </Row>
-          {isAdmin && (
-            <div className="ganancia-box mt-3 p-3">
-              <div>Ganancia bruta: ${formatearPrecio(ganancia)}</div>
-            </div>
-          )}
-        </div>
+        {!ocultarPrecios && (
+          <div className="mt-4 mb-4 p-3 cart-total" style={{ borderRadius: 8 }}>
+            <Row className="align-items-center mt-3">
+              <Col><span className="h4 fw-bold">Total a pagar:</span></Col>
+              <Col className="text-end">
+                <span className="h3 fw-bold text-success">${formatearPrecio(total)}</span>
+              </Col>
+            </Row>
+            {isAdmin && (
+              <div className="ganancia-box mt-3 p-3">
+                <div>Ganancia bruta: ${formatearPrecio(ganancia)}</div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="d-flex justify-content-between mt-4">
           <Button className="cart-button px-4 py-2" onClick={vaciarCarrito}>

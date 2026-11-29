@@ -14,6 +14,8 @@ import { Boton, Cargando, Mensaje } from '../components/Controles'
 import { useAccionesCarrito, useCarrito } from '../context/CarritoContext'
 import { useCatalogo } from '../context/CatalogoContext'
 import { useTema } from '../context/TemaContext'
+import { useAuth } from '../context/AuthContext'
+import { useAdminPreferencias } from '../context/AdminPreferenciasContext'
 import { obtenerPrecioFinal } from '../utils/precios'
 import { formatearPrecio } from '../utils/formato'
 
@@ -33,6 +35,10 @@ export default function CarritoScreen({ navigation }) {
     vaciarCarrito,
   } = useAccionesCarrito()
   const { productos, configuracionPrecios, cargarCatalogo } = useCatalogo()
+  const { isAdmin } = useAuth()
+  const { mostrarIdsProductos, modoPedidoProveedor } = useAdminPreferencias()
+  const ocultarPrecios = isAdmin && modoPedidoProveedor
+  const mostrarCodigo = isAdmin && (mostrarIdsProductos || modoPedidoProveedor)
 
   if (cargandoCarrito) return <Cargando mensaje="Cargando carrito..." />
   if (items.length > 0 && !configuracionPrecios) {
@@ -68,10 +74,14 @@ export default function CarritoScreen({ navigation }) {
   const total = lineas.reduce((suma, linea) => suma + linea.subtotal, 0)
 
   async function realizarPedido() {
-    const detalle = lineas.map(({ producto, precio, subtotal }) => (
-      `- ${producto.titulo}: ${producto.cantidad} x ${formatearPrecio(precio)} = ${formatearPrecio(subtotal)}`
-    ))
-    detalle.push('', `Total a pagar: ${formatearPrecio(total)}`)
+    const detalle = lineas.map(({ producto, precio, subtotal }) => {
+      if (ocultarPrecios) {
+        const codigo = producto.manual ? 'ID interno' : 'Código proveedor'
+        return `- ${producto.titulo} (${codigo}: ${producto.id}) x ${producto.cantidad}`
+      }
+      return `- ${producto.titulo}: ${producto.cantidad} x ${formatearPrecio(precio)} = ${formatearPrecio(subtotal)}`
+    })
+    if (!ocultarPrecios) detalle.push('', `Total a pagar: ${formatearPrecio(total)}`)
     const mensaje = `Alebourg, quiero realizar el siguiente pedido:\n\n${detalle.join('\n')}`
     const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(mensaje)}`
     try {
@@ -128,9 +138,20 @@ export default function CarritoScreen({ navigation }) {
               accessibilityLabel={`Ver detalles de ${producto.titulo}`}
               onPress={() => navigation.navigate('DetalleProducto', { productoId: producto.id })}
             >
-              <Text style={estilos.nombre} numberOfLines={2}>{producto.titulo}</Text>
-              <Text style={estilos.precio}>{formatearPrecio(precio)} c/u</Text>
-              <Text style={estilos.subtotal}>Subtotal: {formatearPrecio(subtotal)}</Text>
+              <Text selectable={isAdmin} style={estilos.nombre} numberOfLines={2}>
+                {producto.titulo}
+              </Text>
+              {mostrarCodigo && (
+                <Text selectable style={estilos.codigo}>
+                  {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+                </Text>
+              )}
+              {!ocultarPrecios && (
+                <>
+                  <Text style={estilos.precio}>{formatearPrecio(precio)} c/u</Text>
+                  <Text style={estilos.subtotal}>Subtotal: {formatearPrecio(subtotal)}</Text>
+                </>
+              )}
             </Pressable>
             <View style={estilos.controles}>
               <Pressable
@@ -164,10 +185,12 @@ export default function CarritoScreen({ navigation }) {
       )}
       ListFooterComponent={lineas.length > 0 ? (
         <View style={estilos.resumen}>
-          <View style={estilos.filaTotal}>
-            <Text style={estilos.etiquetaTotal}>Total a pagar</Text>
-            <Text style={estilos.total}>{formatearPrecio(total)}</Text>
-          </View>
+          {!ocultarPrecios && (
+            <View style={estilos.filaTotal}>
+              <Text style={estilos.etiquetaTotal}>Total a pagar</Text>
+              <Text style={estilos.total}>{formatearPrecio(total)}</Text>
+            </View>
+          )}
           <Text style={estilos.nota}>
             El pedido se coordina por WhatsApp. No se guarda una cuenta ni un pedido en la app.
           </Text>
@@ -208,6 +231,7 @@ function crearEstilos(colores) {
   imagen: { width: 92, height: 104, borderRadius: 12, backgroundColor: colores.superficie },
   detalles: { flex: 1, justifyContent: 'center', gap: 5 },
   nombre: { color: colores.tinta, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  codigo: { color: colores.secundaria, fontSize: 12 },
   precio: { color: colores.secundaria, fontSize: 13 },
   subtotal: { color: colores.tinta, fontSize: 14, fontWeight: '700' },
   controles: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 10 },

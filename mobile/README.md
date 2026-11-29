@@ -22,6 +22,10 @@ el almacenamiento seguro del dispositivo. Una vez autenticado, se puede activar
 **Mostrar precios admin** para ver precio de proveedor y ganancia como en la web,
 y entrar a **Cambiar rangos de precios** para editar y guardar los ajustes,
 incluyendo la regla especial por prefijo y el mínimo de auriculares.
+También se puede activar **Modo pedido al proveedor** para ocultar precios en
+tarjetas, fichas, carrito y mensaje de WhatsApp, mostrando automáticamente el
+código del producto. La preferencia es local al dispositivo y solo se aplica
+mientras hay sesión de administrador.
 En **Cuenta**, también se puede elegir un intervalo global de fotos entre 2 y
 60 segundos y sincronizar el cambio de todos los productos. Si se activa el modo
 individual, cada producto puede definir su propio intervalo al editarlo; si se
@@ -36,6 +40,12 @@ proveedor, por ejemplo `4,053`. En **Tienda**, al activar **Orden
 personalizado**, se puede mover con las flechas y cada cambio se guarda
 automáticamente. Desactivar la opción solo bloquea el reordenamiento; conserva
 el orden guardado.
+Desde **Cuenta** como administrador también se puede importar el CSV completo y
+revisar productos personalizados, destacados o ausentes. Las marcas de **Más
+vendidos** y **En oferta** se conservan al reemplazar el catálogo desde la web
+o desde la app. **Mostrar códigos de productos** habilita el ID del proveedor
+en las tarjetas; los textos de productos y precios se pueden seleccionar para
+copiarlos.
 Al eliminar un producto desde la app se borran sus filas actuales; si aparece
 en un scraping futuro, se puede importar nuevamente.
 
@@ -132,4 +142,9 @@ sobre otra Alebourg ya instalada, elegí la misma cuenta/proyecto y conservá el
 mismo keystore de Android de la APK anterior; una firma distinta no puede
 actualizar esa instalación. Al terminar, EAS muestra el enlace para descargar
 la APK. Incrementá `versionCode` para cada nueva build; esta versión es
-`1.0.7` (`versionCode` 8).
+`1.0.10` (`versionCode` 11). Las preferencias admin permiten mostrar el código
+del proveedor y activar **Modo pedido al proveedor**, que oculta los precios en
+tarjetas, fichas y carrito mientras muestra los códigos. Manteniendo sesión
+admin se pueden seleccionar y copiar títulos, códigos y precios. El
+reordenamiento de productos destacados también queda limitado al modo **Orden
+personalizado**.
