@@ -106,10 +106,12 @@ debe corresponder a `Cod.: 10734` y al código de la URL de la foto, por ejemplo
 La importación valida el archivo completo antes de modificar el catálogo y aplica
 el lote dentro de una transacción. Actualiza productos sin personalizaciones,
 añade los nuevos y elimina productos ausentes que no fueron personalizados.
-Conserva las ediciones manuales, galerías propias y productos manuales. Los
-personalizados del lote aparecen en **Revisar importación** para comprobar y
-actualizar sus costos manualmente; los personalizados que ya no están en el CSV
-se conservan y, al cerrar su revisión, pasan a ser productos manuales.
+Conserva las ediciones manuales, galerías propias, productos manuales y las
+marcas administrativas de **Más vendidos** y **En oferta**. Los personalizados
+del lote aparecen en **Revisar importación** para comprobar y actualizar sus
+costos manualmente. Si un producto editado o destacado ya no está en el CSV, se
+conserva y aparece para revisión; al cerrar la revisión de uno editado que ya no
+está en el catálogo, pasa a ser producto manual.
 La importación no borra `productos_admin`, `productos_admin_imagenes` ni
 `app_settings` como tablas.
 

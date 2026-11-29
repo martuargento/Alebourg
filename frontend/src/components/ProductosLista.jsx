@@ -15,6 +15,7 @@ import {
 } from '../api/administracionProductos';
 import { obtenerErrorApi } from '../api/products';
 import { obtenerPrecioFinal, parsearPrecio } from '../utils/preciosUtils';
+import { useAdminConfigStore } from '../store/adminConfigStore';
 
 const ProductosLista = ({ categoria = null }) => {
   const { data: catalogo = [], isLoading, isFetching, error } = useProductos();
@@ -24,6 +25,7 @@ const ProductosLista = ({ categoria = null }) => {
   const { data: configuracionCarrusel } = useCarruselConfig();
   const [inicioCarrusel] = useState(() => Date.now());
   const { isAdmin } = useAuth();
+  const { mostrarIdsProductos, toggleMostrarIdsProductos } = useAdminConfigStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const busqueda = searchParams.get('q') || '';
   const [ordenamiento, setOrdenamiento] = useState(sessionStorage.getItem('ordenamiento') || '');
@@ -243,6 +245,21 @@ const ProductosLista = ({ categoria = null }) => {
             {configuracionAdmin?.ordenPersonalizadoActivo && (
               <small className="text-white-50">Elegí “Sin ordenar”; se guarda automáticamente al soltar cada producto.</small>
             )}
+          </div>
+        )}
+        {isAdmin && (
+          <div className="form-check form-switch d-flex align-items-center gap-2 mb-3 px-2">
+            <input
+              className="form-check-input m-0"
+              type="checkbox"
+              role="switch"
+              id="mostrarCodigosProductos"
+              checked={mostrarIdsProductos}
+              onChange={toggleMostrarIdsProductos}
+            />
+            <label className="form-check-label text-white" htmlFor="mostrarCodigosProductos">
+              Mostrar códigos
+            </label>
           </div>
         )}
         {errorAdmin && <div className="alert alert-danger mx-2" role="alert">{errorAdmin}</div>}

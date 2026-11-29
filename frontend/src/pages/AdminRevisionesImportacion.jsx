@@ -98,9 +98,12 @@ export default function AdminRevisionesImportacion() {
                     : 'El proveedor ya no lo incluyó'}
                 </td>
                 <td>
-                  {producto.productoEliminadoImportacion
-                    ? 'Ausente del último catálogo'
-                    : 'Personalizado'}
+                  {[
+                    producto.productoEliminadoImportacion && 'Ausente del último catálogo',
+                    producto.masVendido && 'Más vendidos',
+                    producto.enOferta && 'En oferta',
+                    !producto.masVendido && !producto.enOferta && 'Personalizado',
+                  ].filter(Boolean).join(' · ')}
                 </td>
                 <td>
                   <Button

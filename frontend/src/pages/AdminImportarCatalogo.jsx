@@ -22,9 +22,9 @@ function ResumenImportacion({ resumen }) {
       <dd className="col-sm-4">{resumen.updated}</dd>
       <dt className="col-sm-8">Personalizados que quedarán para revisar</dt>
       <dd className="col-sm-4">{resumen.pendingReviewIds?.length ?? resumen.reviewCount}</dd>
-      <dt className="col-sm-8">Ausentes que se eliminarán por no tener ediciones</dt>
+      <dt className="col-sm-8">Ausentes que se eliminarán por no tener ediciones ni marcas</dt>
       <dd className="col-sm-4">{resumen.deleted}</dd>
-      <dt className="col-sm-8">Personalizados ausentes que se conservarán</dt>
+      <dt className="col-sm-8">Ausentes editados o destacados que se conservarán</dt>
       <dd className="col-sm-4">{resumen.preservedMissing}</dd>
     </dl>
   );
@@ -83,7 +83,7 @@ export default function AdminImportarCatalogo() {
 
   async function confirmarImportacion() {
     const confirmacion = window.confirm(
-      `Se cargarán ${preview.total} productos. Se eliminarán ${preview.deleted} productos sin ediciones manuales; se conservarán ${preview.preservedMissing} personalizados ausentes. ¿Querés continuar?`,
+      `Se cargarán ${preview.total} productos. Se eliminarán ${preview.deleted} productos sin ediciones ni marcas administrativas; se conservarán ${preview.preservedMissing} productos ausentes editados o destacados. ¿Querés continuar?`,
     );
     if (!confirmacion) return;
 

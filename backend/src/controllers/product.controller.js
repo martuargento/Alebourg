@@ -66,6 +66,12 @@ function tieneEdicionManual(personalizacion) {
   );
 }
 
+function debeConservarseEnImportacion(personalizacion) {
+  return tieneEdicionManual(personalizacion)
+    || Boolean(personalizacion?.masVendido)
+    || Boolean(personalizacion?.enOferta);
+}
+
 function analizarImportacion(productosCsv, productosActuales, personalizaciones) {
   const idsCsv = new Set(productosCsv.map((producto) => producto.id));
   const productosPorId = new Map(productosActuales.map((producto) => [producto.id, producto]));
@@ -93,7 +99,7 @@ function analizarImportacion(productosCsv, productosActuales, personalizaciones)
   for (const producto of productosActuales) {
     if (idsCsv.has(producto.id)) continue;
     const personalizacion = personalizacionesPorId.get(producto.id);
-    if (tieneEdicionManual(personalizacion) && !personalizacion.manual) {
+    if (debeConservarseEnImportacion(personalizacion) && !personalizacion.manual) {
       preservedMissing += 1;
       pendingReviewIds.add(producto.id);
     } else if (!personalizacion?.manual) {
@@ -103,7 +109,7 @@ function analizarImportacion(productosCsv, productosActuales, personalizaciones)
   for (const personalizacion of personalizaciones) {
     if (!idsCsv.has(personalizacion.id)
       && !productosPorId.has(personalizacion.id)
-      && tieneEdicionManual(personalizacion)
+      && debeConservarseEnImportacion(personalizacion)
       && !personalizacion.manual
     ) {
       preservedMissing += 1;
@@ -217,11 +223,11 @@ async function importarCatalogoCsv(req, res) {
   const idsCsv = new Set(productosCsv.map((producto) => producto.id));
   const aEliminar = productosActuales
     .filter((producto) => !idsCsv.has(producto.id)
-      && !tieneEdicionManual(personalizacionesPorId.get(producto.id)))
+      && !debeConservarseEnImportacion(personalizacionesPorId.get(producto.id)))
     .map((producto) => producto.id);
   const filasAdminAEliminar = personalizaciones
     .filter((producto) => !idsCsv.has(producto.id)
-      && !tieneEdicionManual(producto))
+      && !debeConservarseEnImportacion(producto))
     .map((producto) => producto.id);
   const productosConOrden = productosCsv.map((producto) => ({
     ...producto,
@@ -437,7 +443,7 @@ async function cargarCatalogoAdministrado() {
   ));
 
   productosAdmin.forEach((personalizacion) => {
-    const tieneDatosPersonalizados = tieneEdicionManual(personalizacion);
+    const tieneDatosPersonalizados = debeConservarseEnImportacion(personalizacion);
     if (personalizacion.manual || (!idsBase.has(personalizacion.id) && tieneDatosPersonalizados)) {
       const datosBase = {
         titulo: personalizacion.baseTitulo,

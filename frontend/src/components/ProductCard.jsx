@@ -42,7 +42,7 @@ const ProductCard = ({
   const [faseCarrusel, setFaseCarrusel] = useState(0);
   const [transicionIniciada, setTransicionIniciada] = useState(false);
   const { agregarAlCarrito } = usarCarrito();
-  const { mostrarPreciosAdmin } = usarAdminConfig();
+  const { mostrarPreciosAdmin, mostrarIdsProductos } = usarAdminConfig();
   const { isAdmin: esAdmin } = useAuth();
 
   useEffect(() => {
@@ -168,6 +168,11 @@ const ProductCard = ({
           </div>
           <Card.Body className="product-card-body d-flex flex-column p-2">
             <Card.Title className="product-card-title mb-1 text-break">{producto.titulo}</Card.Title>
+            {esAdmin && mostrarIdsProductos && (
+              <small className="text-muted mb-1">
+                {producto.manual ? 'ID interno' : 'Código proveedor'}: {producto.id}
+              </small>
+            )}
             <div>
             {esAdmin && mostrarPreciosAdmin && (
               <div style={{ marginBottom: '4px' }}>
