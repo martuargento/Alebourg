@@ -174,7 +174,9 @@ const ProductosLista = ({ categoria = null }) => {
 
   function renderizarDestacados(titulo, lista, clave) {
     if (!lista?.length || categoria || busqueda) return null;
-    const puedeReordenar = isAdmin && configuracionAdmin && !busqueda;
+    const puedeReordenar = isAdmin
+      && configuracionAdmin?.ordenPersonalizadoActivo
+      && !busqueda;
     return (
       <section className="mb-4" aria-label={titulo}>
         <h4 className="featured-products-title">{titulo}</h4>
