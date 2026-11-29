@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaShoppingCart, FaChevronDown, FaTimes } from 'react-icons/fa';
+import Dropdown from 'react-bootstrap/Dropdown';
 import { useCarritoStore as usarCarrito } from '../store/carritoStore';
 import { useAdminConfigStore as usarAdminConfig } from '../store/adminConfigStore';
 import ThemeToggle from './ThemeToggle';
@@ -149,32 +150,23 @@ const Header = () => {
             </li>
             {esAdmin && (
               <li className="nav-item">
-                <Link className="nav-link" to="/admin/precios">Admin Precios</Link>
-              </li>
-            )}
-            {esAdmin && (
-              <li className="nav-item">
-                <Link className="nav-link" to="/admin/carrusel">Ritmo de fotos</Link>
-              </li>
-            )}
-            {esAdmin && (
-              <li className="nav-item">
-                <Link className="nav-link" to="/admin/metricas">Métricas</Link>
-              </li>
-            )}
-            {esAdmin && (
-              <li className="nav-item">
-                <Link className="nav-link" to="/admin/productos/nuevo">Agregar producto</Link>
-              </li>
-            )}
-            {esAdmin && (
-              <li className="nav-item">
-                <Link className="nav-link" to="/admin/catalogo/importar">Importar CSV</Link>
-              </li>
-            )}
-            {esAdmin && (
-              <li className="nav-item">
-                <Link className="nav-link" to="/admin/revisiones">Revisar importación</Link>
+                <Dropdown className="admin-tools-dropdown">
+                  <Dropdown.Toggle
+                    variant="link"
+                    className="nav-link text-white bg-transparent border-0"
+                    id="admin-tools-dropdown"
+                  >
+                    Administración
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu>
+                    <Dropdown.Item as={Link} to="/admin/precios">Admin Precios</Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/admin/carrusel">Ritmo de fotos</Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/admin/metricas">Métricas</Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/admin/productos/nuevo">Agregar producto</Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/admin/catalogo/importar">Importar CSV</Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/admin/revisiones">Revisar importación</Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown>
               </li>
             )}
           </ul>
