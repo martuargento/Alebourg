@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card } from 'react-bootstrap';
 import { Link, useLocation } from 'react-router-dom';
 import { useCarritoStore as usarCarrito } from '../store/carritoStore';
@@ -41,6 +41,8 @@ const ProductCard = ({
   const firmaGaleria = imagenes.join('\u0000');
   const [faseCarrusel, setFaseCarrusel] = useState(0);
   const [transicionIniciada, setTransicionIniciada] = useState(false);
+  const inicioPuntero = useRef(null);
+  const cancelarClickSeleccion = useRef(false);
   const { agregarAlCarrito } = usarCarrito();
   const { mostrarPreciosAdmin, mostrarIdsProductos } = usarAdminConfig();
   const { isAdmin: esAdmin } = useAuth();
@@ -93,6 +95,12 @@ const ProductCard = ({
   }, [firmaGaleria, imagenes, indiceImagen]);
 
   const manejarClick = (e) => {
+    if (cancelarClickSeleccion.current) {
+      cancelarClickSeleccion.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     agregarAlCarrito(producto);
@@ -125,6 +133,19 @@ const ProductCard = ({
         }}
         className="product-card-link"
         draggable={false}
+        onPointerDown={(evento) => {
+          inicioPuntero.current = { x: evento.clientX, y: evento.clientY };
+          cancelarClickSeleccion.current = false;
+        }}
+        onPointerUp={(evento) => {
+          const inicio = inicioPuntero.current;
+          if (!inicio) return;
+          const distancia = Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y);
+          const seleccion = window.getSelection();
+          cancelarClickSeleccion.current = distancia > 4
+            && Boolean(seleccion && !seleccion.isCollapsed && seleccion.toString().trim());
+          inicioPuntero.current = null;
+        }}
         style={{ textDecoration: 'none', color: 'inherit' }}
       >
         <Card
