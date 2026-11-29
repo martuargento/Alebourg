@@ -223,10 +223,18 @@ export default function AdminProductoEditor({ producto = null }) {
   }
 
   async function confirmarRevision() {
+    if (producto.productoEliminadoImportacion && !window.confirm(
+      'El proveedor ya no incluye este producto. Al confirmar, quedará conservado como producto manual y seguirá en la tienda. ¿Continuar?',
+    )) {
+      return;
+    }
     try {
       await marcarProductoRevisado(producto.id);
       setRevisionPendiente(false);
-      await queryClient.invalidateQueries({ queryKey: productQueryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: productQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['catalogo-importacion-revisiones'] }),
+      ]);
     } catch (errorRevision) {
       setError(obtenerErrorApi(errorRevision, 'No se pudo confirmar la revisión.'));
     }
@@ -264,11 +272,17 @@ export default function AdminProductoEditor({ producto = null }) {
       {revisionPendiente && (
         <Alert variant="warning">
           <strong>Hay datos nuevos del catálogo para revisar.</strong>
-          <div>Título: {producto?.datosImportados?.titulo || '—'}</div>
-          <div>Costo: {producto?.datosImportados?.precio || '—'}</div>
-          <div>Categoría: {producto?.datosImportados?.categoria || '—'}</div>
+          {producto.productoEliminadoImportacion ? (
+            <div>El proveedor ya no incluye este producto; al cerrar la revisión se conservará como producto manual.</div>
+          ) : (
+            <>
+              <div>Título: {producto?.datosImportados?.titulo || '—'}</div>
+              <div>Costo: {producto?.datosImportados?.precio || '—'}</div>
+              <div>Categoría: {producto?.datosImportados?.categoria || '—'}</div>
+            </>
+          )}
           <Button type="button" variant="outline-dark" size="sm" className="mt-2" onClick={confirmarRevision}>
-            Marcar revisión como hecha
+            {producto.productoEliminadoImportacion ? 'Conservar como producto manual' : 'Marcar revisión como hecha'}
           </Button>
         </Alert>
       )}

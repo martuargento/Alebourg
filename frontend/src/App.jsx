@@ -17,6 +17,8 @@ import AdminPrecios from './pages/AdminPrecios';
 import AdminCarrusel from './pages/AdminCarrusel';
 import AdminMetricas from './pages/AdminMetricas';
 import AdminProductoEditor from './components/AdminProductoEditor';
+import AdminImportarCatalogo from './pages/AdminImportarCatalogo';
+import AdminRevisionesImportacion from './pages/AdminRevisionesImportacion';
 
 function PaginaConPrecios({ children }) {
   const configuracion = usePreciosConfig();
@@ -85,6 +87,22 @@ export default function App() {
           element={
             <RutaProtegida>
               <AdminProductoEditor />
+            </RutaProtegida>
+          }
+        />
+        <Route
+          path="/admin/catalogo/importar"
+          element={
+            <RutaProtegida>
+              <AdminImportarCatalogo />
+            </RutaProtegida>
+          }
+        />
+        <Route
+          path="/admin/revisiones"
+          element={
+            <RutaProtegida>
+              <AdminRevisionesImportacion />
             </RutaProtegida>
           }
         />

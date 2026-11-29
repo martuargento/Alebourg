@@ -30,6 +30,27 @@ export async function marcarProductoRevisado(id) {
   return data;
 }
 
+export async function previsualizarImportacionCatalogo(contenidoCsv) {
+  const { data } = await api.post('/productos/admin/catalogo/preview', contenidoCsv, {
+    headers: { 'Content-Type': 'text/csv' },
+    timeout: 120000,
+  });
+  return data;
+}
+
+export async function importarCatalogoCsv(contenidoCsv) {
+  const { data } = await api.post('/productos/admin/catalogo/importar', contenidoCsv, {
+    headers: { 'Content-Type': 'text/csv' },
+    timeout: 120000,
+  });
+  return data;
+}
+
+export async function obtenerRevisionImportacion() {
+  const { data } = await api.get('/productos/admin/catalogo/revisiones');
+  return data;
+}
+
 export async function subirImagenProducto(id, archivo) {
   const { data } = await api.post(`/productos/${id}/imagenes`, archivo, {
     headers: { 'Content-Type': archivo.type },

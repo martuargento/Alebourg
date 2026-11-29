@@ -4,6 +4,9 @@ const { requerirAdmin } = require('../middleware/auth.middleware');
 const {
   listaDeProductos,
   obtenerProducto,
+  previsualizarImportacionCatalogo,
+  importarCatalogoCsv,
+  obtenerRevisionImportacion,
   obtenerConfigProductos,
   guardarConfigProductos,
   guardarPersonalizacion,
@@ -18,6 +21,19 @@ const router = express.Router();
 
 router.get('/', capturarErroresAsincronos(listaDeProductos));
 router.get('/destacados', capturarErroresAsincronos(obtenerDestacados));
+router.post(
+  '/admin/catalogo/preview',
+  requerirAdmin,
+  express.raw({ type: ['text/csv', 'application/csv', 'text/plain'], limit: '3mb' }),
+  capturarErroresAsincronos(previsualizarImportacionCatalogo),
+);
+router.post(
+  '/admin/catalogo/importar',
+  requerirAdmin,
+  express.raw({ type: ['text/csv', 'application/csv', 'text/plain'], limit: '3mb' }),
+  capturarErroresAsincronos(importarCatalogoCsv),
+);
+router.get('/admin/catalogo/revisiones', requerirAdmin, capturarErroresAsincronos(obtenerRevisionImportacion));
 router.get('/admin/config', requerirAdmin, capturarErroresAsincronos(obtenerConfigProductos));
 router.put('/admin/config', requerirAdmin, capturarErroresAsincronos(guardarConfigProductos));
 router.post('/admin/productos', requerirAdmin, capturarErroresAsincronos(crearProductoManual));

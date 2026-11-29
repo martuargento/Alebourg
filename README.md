@@ -80,7 +80,7 @@ de producción se administra por separado y su esquema ya fue alineado con Prism
 No subir credenciales al repositorio; configurarlas como variables en los
 proveedores de hosting.
 
-### Administración de productos
+### Administración de productos e importación CSV
 
 El catálogo del proveedor sigue en `productos`. Los productos manuales y las
 personalizaciones administrativas se guardan como filas en `productos_admin`;
@@ -94,14 +94,24 @@ configuración global en `app_settings`. Arrastrar productos guarda cada cambio
 en Supabase automáticamente; apagar la opción solo desactiva el reordenamiento
 y no restaura el orden anterior.
 
-En cada actualización del proveedor, reemplazá únicamente las filas de
-`productos` usando como `id` el código estable del proveedor. En el archivo del
-scraping, `id: 10734` debe corresponder a `Cod.: 10734` y al código de la URL de
-la foto, por ejemplo `/fotos/10734.jpg`; conservá ese mismo valor al convertir
-el JSON a CSV e importarlo. No borres la base completa ni las tablas
-`productos_admin`, `productos_admin_imagenes` o `app_settings`. Las ediciones y
-los productos manuales se administran desde `productos_admin`; la tienda los
-combina con el catálogo importado.
+Como administrador, usá **Importar CSV** en el menú web para cargar el catálogo
+completo del proveedor y revisar el resumen antes de confirmar. El CSV debe
+contener exactamente `categoria,id,imagen,precio,titulo` (en cualquier orden),
+estar codificado en UTF-8 y no superar 3 MB. Admite coma o punto y coma como
+separador; los campos que contienen comas, por ejemplo `"5,746 "`, deben ir
+entre comillas. El `id` debe ser el código estable del proveedor: `id: 10734`
+debe corresponder a `Cod.: 10734` y al código de la URL de la foto, por ejemplo
+`/fotos/10734.jpg`.
+
+La importación valida el archivo completo antes de modificar el catálogo y aplica
+el lote dentro de una transacción. Actualiza productos sin personalizaciones,
+añade los nuevos y elimina productos ausentes que no fueron personalizados.
+Conserva las ediciones manuales, galerías propias y productos manuales. Los
+personalizados del lote aparecen en **Revisar importación** para comprobar y
+actualizar sus costos manualmente; los personalizados que ya no están en el CSV
+se conservan y, al cerrar su revisión, pasan a ser productos manuales.
+La importación no borra `productos_admin`, `productos_admin_imagenes` ni
+`app_settings` como tablas.
 
 Eliminar un producto desde la web o la app borra sus filas actuales de
 `productos` y `productos_admin`, junto con las filas de su galería. Una

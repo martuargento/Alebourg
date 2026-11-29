@@ -1,6 +1,9 @@
 const { prisma } = require('../lib/prisma');
+const { parsearCatalogoCsv } = require('../data/catalogoCsv');
+const { TextDecoder } = require('node:util');
 
 const CONFIG_KEY = 'productos-admin-config';
+const REVISION_IMPORTACION_KEY = 'catalog-import-review';
 
 function errorValidacion(mensaje) {
   const error = new Error(mensaje);
@@ -14,6 +17,281 @@ function parsearJson(valor, mensajeError) {
   } catch {
     throw new Error(mensajeError);
   }
+}
+
+function leerEstadoRevision(valor) {
+  if (!valor) {
+    return {
+      uploadedAt: null,
+      total: 0,
+      added: 0,
+      updated: 0,
+      deleted: 0,
+      preservedMissing: 0,
+      pendingReviewIds: [],
+    };
+  }
+  const estado = parsearJson(valor, 'El estado de revisión del catálogo está dañado.');
+  if (!Array.isArray(estado.pendingReviewIds)) {
+    throw new Error('El estado de revisión del catálogo no es válido.');
+  }
+  return estado;
+}
+
+async function obtenerEstadoRevision(db = prisma) {
+  const guardado = await db.appSetting.findUnique({
+    where: { key: REVISION_IMPORTACION_KEY },
+  });
+  return leerEstadoRevision(guardado?.value);
+}
+
+async function guardarEstadoRevision(db, estado) {
+  const value = JSON.stringify(estado);
+  await db.appSetting.upsert({
+    where: { key: REVISION_IMPORTACION_KEY },
+    create: { key: REVISION_IMPORTACION_KEY, value },
+    update: { value },
+  });
+}
+
+function tieneEdicionManual(personalizacion) {
+  return Boolean(personalizacion) && (
+    personalizacion.manual
+    || personalizacion.titulo !== null
+    || personalizacion.categoria !== null
+    || personalizacion.precioProveedor !== null
+    || personalizacion.precioFinal !== null
+    || personalizacion.imagen !== null
+    || personalizacion.galeriaPersonalizada
+  );
+}
+
+function analizarImportacion(productosCsv, productosActuales, personalizaciones) {
+  const idsCsv = new Set(productosCsv.map((producto) => producto.id));
+  const productosPorId = new Map(productosActuales.map((producto) => [producto.id, producto]));
+  const personalizacionesPorId = new Map(personalizaciones.map((producto) => [producto.id, producto]));
+  const productosManualesEnColision = productosCsv.filter((producto) => (
+    personalizacionesPorId.get(producto.id)?.manual
+  ));
+  if (productosManualesEnColision.length) {
+    throw errorValidacion(
+      `El ID ${productosManualesEnColision[0].id} del CSV ya está asignado a un producto manual. Corregí el archivo antes de importar.`,
+    );
+  }
+
+  const pendingReviewIds = new Set();
+  let added = 0;
+  for (const producto of productosCsv) {
+    if (!productosPorId.has(producto.id)) added += 1;
+    if (tieneEdicionManual(personalizacionesPorId.get(producto.id))) {
+      pendingReviewIds.add(producto.id);
+    }
+  }
+
+  let deleted = 0;
+  let preservedMissing = 0;
+  for (const producto of productosActuales) {
+    if (idsCsv.has(producto.id)) continue;
+    const personalizacion = personalizacionesPorId.get(producto.id);
+    if (tieneEdicionManual(personalizacion) && !personalizacion.manual) {
+      preservedMissing += 1;
+      pendingReviewIds.add(producto.id);
+    } else if (!personalizacion?.manual) {
+      deleted += 1;
+    }
+  }
+  for (const personalizacion of personalizaciones) {
+    if (!idsCsv.has(personalizacion.id)
+      && !productosPorId.has(personalizacion.id)
+      && tieneEdicionManual(personalizacion)
+      && !personalizacion.manual
+    ) {
+      preservedMissing += 1;
+      pendingReviewIds.add(personalizacion.id);
+    }
+  }
+
+  return {
+    total: productosCsv.length,
+    added,
+    updated: productosCsv.length - added,
+    deleted,
+    preservedMissing,
+    pendingReviewIds: [...pendingReviewIds].sort((a, b) => a - b),
+  };
+}
+
+function leerContenidoCsv(req, res) {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    res.status(400).json({ error: 'Seleccioná un archivo CSV con productos.' });
+    return null;
+  }
+  let contenido;
+  try {
+    contenido = new TextDecoder('utf-8', { fatal: true }).decode(req.body);
+  } catch {
+    res.status(400).json({ error: 'El CSV debe estar codificado en UTF-8.' });
+    return null;
+  }
+  try {
+    return parsearCatalogoCsv(contenido);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+    return null;
+  }
+}
+
+async function cargarDatosImportacion(productosCsv) {
+  const [productosActuales, personalizaciones] = await Promise.all([
+    prisma.producto.findMany(),
+    prisma.productoAdmin.findMany(),
+  ]);
+  return {
+    productosActuales,
+    personalizaciones,
+    resumen: analizarImportacion(productosCsv, productosActuales, personalizaciones),
+  };
+}
+
+async function previsualizarImportacionCatalogo(req, res) {
+  const productosCsv = leerContenidoCsv(req, res);
+  if (!productosCsv) return undefined;
+  const { resumen } = await cargarDatosImportacion(productosCsv);
+  return res.json(resumen);
+}
+
+async function ejecutarUpsertsCatalogo(tx, productos) {
+  const TAMANO_LOTE = 1000;
+  for (let inicio = 0; inicio < productos.length; inicio += TAMANO_LOTE) {
+    const lote = productos.slice(inicio, inicio + TAMANO_LOTE);
+    if (process.env.NODE_ENV !== 'production') {
+      for (const producto of lote) {
+        await tx.producto.upsert({
+          where: { id: producto.id },
+          create: producto,
+          update: {
+            titulo: producto.titulo,
+            imagen: producto.imagen,
+            precio: producto.precio,
+            categoria: producto.categoria,
+            orden: producto.orden,
+          },
+        });
+      }
+      continue;
+    }
+
+    const parametros = [];
+    const valores = lote.map((producto) => {
+      const inicioParametros = parametros.length + 1;
+      parametros.push(
+        producto.id,
+        producto.titulo,
+        producto.imagen,
+        producto.precio,
+        producto.categoria,
+        producto.orden,
+      );
+      return `(${Array.from({ length: 6 }, (_, indice) => `$${inicioParametros + indice}`).join(', ')})`;
+    });
+    const consulta = [
+      'INSERT INTO "productos" ("id", "titulo", "imagen", "precio", "categoria", "orden")',
+      `VALUES ${valores.join(', ')}`,
+      'ON CONFLICT ("id") DO UPDATE SET',
+      '"titulo" = EXCLUDED."titulo",',
+      '"imagen" = EXCLUDED."imagen",',
+      '"precio" = EXCLUDED."precio",',
+      '"categoria" = EXCLUDED."categoria",',
+      '"orden" = EXCLUDED."orden"',
+    ].join(' ');
+    await tx.$executeRawUnsafe(consulta, ...parametros);
+  }
+}
+
+async function importarCatalogoCsv(req, res) {
+  const productosCsv = leerContenidoCsv(req, res);
+  if (!productosCsv) return undefined;
+  const { productosActuales, personalizaciones, resumen } = await cargarDatosImportacion(productosCsv);
+  const productosActualesPorId = new Map(productosActuales.map((producto) => [producto.id, producto]));
+  const personalizacionesPorId = new Map(personalizaciones.map((producto) => [producto.id, producto]));
+  const idsCsv = new Set(productosCsv.map((producto) => producto.id));
+  const aEliminar = productosActuales
+    .filter((producto) => !idsCsv.has(producto.id)
+      && !tieneEdicionManual(personalizacionesPorId.get(producto.id)))
+    .map((producto) => producto.id);
+  const filasAdminAEliminar = personalizaciones
+    .filter((producto) => !idsCsv.has(producto.id)
+      && !tieneEdicionManual(producto))
+    .map((producto) => producto.id);
+  const productosConOrden = productosCsv.map((producto) => ({
+    ...producto,
+    orden: productosActualesPorId.get(producto.id)?.orden ?? 0,
+  }));
+  const personalizacionesConBaseIncompleta = personalizaciones.filter((personalizacion) => (
+    resumen.pendingReviewIds.includes(personalizacion.id)
+    && productosActualesPorId.has(personalizacion.id)
+    && [
+      personalizacion.baseTitulo,
+      personalizacion.basePrecio,
+      personalizacion.baseCategoria,
+      personalizacion.baseImagen,
+    ].some((valor) => valor === null)
+  ));
+  const estado = {
+    ...resumen,
+    uploadedAt: new Date().toISOString(),
+  };
+
+  await prisma.$transaction(async (tx) => {
+    await ejecutarUpsertsCatalogo(tx, productosConOrden);
+    if (aEliminar.length) {
+      await tx.producto.deleteMany({ where: { id: { in: aEliminar } } });
+    }
+    if (filasAdminAEliminar.length) {
+      await tx.productoAdmin.deleteMany({ where: { id: { in: filasAdminAEliminar } } });
+    }
+    for (const personalizacion of personalizacionesConBaseIncompleta) {
+      const base = productosActualesPorId.get(personalizacion.id);
+      await tx.productoAdmin.update({
+        where: { id: personalizacion.id },
+        data: {
+          baseTitulo: personalizacion.baseTitulo ?? base.titulo,
+          basePrecio: personalizacion.basePrecio ?? String(base.precio),
+          baseCategoria: personalizacion.baseCategoria ?? String(base.categoria || ''),
+          baseImagen: personalizacion.baseImagen ?? String(base.imagen || ''),
+        },
+      }, { maxWait: 10000, timeout: 120000 });
+    }
+    await guardarEstadoRevision(tx, estado);
+  });
+
+  return res.json({
+    total: estado.total,
+    added: estado.added,
+    updated: estado.updated,
+    deleted: estado.deleted,
+    preservedMissing: estado.preservedMissing,
+    reviewCount: estado.pendingReviewIds.length,
+    uploadedAt: estado.uploadedAt,
+  });
+}
+
+async function obtenerRevisionImportacion(req, res) {
+  const { productos, estadoRevision: estado } = await cargarCatalogoAdministrado();
+  const pendientes = productos.filter((producto) => (
+    producto.pendienteRevision || producto.productoEliminadoImportacion
+  ));
+  return res.json({
+    ultimaImportacion: {
+      uploadedAt: estado.uploadedAt,
+      total: estado.total,
+      added: estado.added,
+      updated: estado.updated,
+      deleted: estado.deleted,
+      preservedMissing: estado.preservedMissing,
+    },
+    productos: pendientes,
+  });
 }
 
 async function leerConfigGeneral() {
@@ -52,7 +330,7 @@ function configurarListas(configuracion, productosAdmin) {
   };
 }
 
-function serializarProducto(producto, personalizacion) {
+function serializarProducto(producto, personalizacion, idsPendientesRevision = new Set()) {
   const fotosPersonalizadas = personalizacion?.imagenes
     ?.slice()
     .sort((a, b) => a.orden - b.orden)
@@ -84,8 +362,14 @@ function serializarProducto(producto, personalizacion) {
     categoria: personalizacion.baseCategoria ?? '',
     imagen: personalizacion.baseImagen ?? '',
   } : baseActual;
-  const pendienteRevision = Boolean(personalizacion) && !personalizacion.manual
-    && Object.keys(baseActual).some((key) => baseActual[key] !== baseSnapshot[key]);
+  const productoEliminadoImportacion = Boolean(
+    personalizacion && !personalizacion.manual && producto.eliminadoImportacion,
+  );
+  const pendienteRevision = Boolean(personalizacion) && !personalizacion.manual && (
+    productoEliminadoImportacion
+    || idsPendientesRevision.has(producto.id)
+    || Object.keys(baseActual).some((key) => baseActual[key] !== baseSnapshot[key])
+  );
 
   return {
     ...producto,
@@ -98,7 +382,7 @@ function serializarProducto(producto, personalizacion) {
     manual: Boolean(personalizacion?.manual),
     pendienteRevision,
     datosImportados: pendienteRevision ? baseActual : null,
-    productoEliminadoImportacion: Boolean(personalizacion && !personalizacion.manual && producto.eliminadoImportacion),
+    productoEliminadoImportacion,
     masVendido: Boolean(personalizacion?.masVendido),
     enOferta: Boolean(personalizacion?.enOferta),
   };
@@ -137,24 +421,23 @@ function ordenarProductos(productos, config) {
 }
 
 async function cargarCatalogoAdministrado() {
-  const [base, productosAdmin, configuracion] = await Promise.all([
+  const [base, productosAdmin, configuracion, estadoRevision] = await Promise.all([
     prisma.producto.findMany({ orderBy: [{ orden: 'asc' }, { id: 'asc' }] }),
     prisma.productoAdmin.findMany({
       include: { imagenes: { orderBy: { orden: 'asc' } } },
     }),
     leerConfigGeneral(),
+    obtenerEstadoRevision(),
   ]);
   const personalizacionesPorId = new Map(productosAdmin.map((item) => [item.id, item]));
   const idsBase = new Set(base.map((item) => item.id));
+  const idsPendientesRevision = new Set(estadoRevision.pendingReviewIds);
   const productos = base.map((producto) => (
-    serializarProducto(producto, personalizacionesPorId.get(producto.id))
+    serializarProducto(producto, personalizacionesPorId.get(producto.id), idsPendientesRevision)
   ));
 
   productosAdmin.forEach((personalizacion) => {
-    const tieneDatosPersonalizados = personalizacion.titulo !== null
-      || personalizacion.categoria !== null
-      || personalizacion.precioProveedor !== null
-      || personalizacion.baseTitulo !== null;
+    const tieneDatosPersonalizados = tieneEdicionManual(personalizacion);
     if (personalizacion.manual || (!idsBase.has(personalizacion.id) && tieneDatosPersonalizados)) {
       const datosBase = {
         titulo: personalizacion.baseTitulo,
@@ -171,12 +454,17 @@ async function cargarCatalogoAdministrado() {
         categoria: datosBase.categoria || personalizacion.categoria || '',
         orden: personalizacion.ordenPersonalizado ?? 0,
         eliminadoImportacion,
-      }, personalizacion));
+      }, personalizacion, idsPendientesRevision));
     }
   });
   const config = configurarListas(configuracion, productosAdmin);
   const catalogoOrdenado = ordenarProductos(productos, config);
-  return { productos: catalogoOrdenado, personalizacionesPorId, config };
+  return {
+    productos: catalogoOrdenado,
+    personalizacionesPorId,
+    config,
+    estadoRevision,
+  };
 }
 
 async function listaDeProductos(req, res) {
@@ -467,20 +755,36 @@ async function eliminarProducto(req, res) {
 
 async function marcarProductoRevisado(req, res) {
   const id = Number(req.params.id);
-  const actual = await prisma.productoAdmin.findUnique({ where: { id } });
-  if (!actual) return res.status(404).json({ error: 'El producto no tiene cambios para revisar.' });
-  const producto = await prisma.producto.findUnique({ where: { id } });
-  if (!producto) return res.status(404).json({ error: 'El producto ya no está en el catálogo importado.' });
-  await prisma.productoAdmin.update({
-    where: { id },
-    data: {
-      baseTitulo: producto.titulo,
-      basePrecio: String(producto.precio),
-      baseCategoria: String(producto.categoria || ''),
-      baseImagen: String(producto.imagen || ''),
-    },
+  if (!Number.isSafeInteger(id) || id === 0) {
+    return res.status(400).json({ error: 'El identificador del producto no es válido.' });
+  }
+  let convertidoAManual = false;
+  const resultado = await prisma.$transaction(async (tx) => {
+    const estado = await obtenerEstadoRevision(tx);
+    const actual = await tx.productoAdmin.findUnique({ where: { id } });
+    if (!actual || actual.manual) return false;
+    const producto = await tx.producto.findUnique({ where: { id } });
+    if (!producto && !estado.pendingReviewIds.includes(id)) return false;
+    convertidoAManual = !producto;
+    const datos = producto
+      ? {
+        baseTitulo: producto.titulo,
+        basePrecio: String(producto.precio),
+        baseCategoria: String(producto.categoria || ''),
+        baseImagen: String(producto.imagen || ''),
+      }
+      : { manual: true };
+    await tx.productoAdmin.update({ where: { id }, data: datos });
+    await guardarEstadoRevision(tx, {
+      ...estado,
+      pendingReviewIds: estado.pendingReviewIds.filter((pendienteId) => pendienteId !== id),
+    }, { maxWait: 10000, timeout: 15000 });
+    return true;
   });
-  return res.json({ ok: true });
+  if (!resultado) {
+    return res.status(404).json({ error: 'El producto no tiene cambios para revisar.' });
+  }
+  return res.json({ ok: true, convertidoAManual });
 }
 
 async function subirImagenProducto(req, res) {
@@ -534,6 +838,10 @@ async function obtenerDestacados(req, res) {
 module.exports = {
   listaDeProductos,
   obtenerProducto,
+  analizarImportacion,
+  previsualizarImportacionCatalogo,
+  importarCatalogoCsv,
+  obtenerRevisionImportacion,
   obtenerConfigProductos,
   guardarConfigProductos,
   guardarPersonalizacion,

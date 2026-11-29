@@ -162,6 +162,16 @@ const Header = () => {
                 <Link className="nav-link" to="/admin/productos/nuevo">Agregar producto</Link>
               </li>
             )}
+            {esAdmin && (
+              <li className="nav-item">
+                <Link className="nav-link" to="/admin/catalogo/importar">Importar CSV</Link>
+              </li>
+            )}
+            {esAdmin && (
+              <li className="nav-item">
+                <Link className="nav-link" to="/admin/revisiones">Revisar importación</Link>
+              </li>
+            )}
           </ul>
 
           <div className="d-flex align-items-center gap-3">
@@ -420,6 +430,28 @@ const Header = () => {
                       onClick={handleToggleMobileMenu}
                     >
                       Admin Precios
+                    </Link>
+                  </li>
+                )}
+                {esAdmin && (
+                  <li className="mobile-menu-item">
+                    <Link
+                      to="/admin/catalogo/importar"
+                      className="mobile-menu-link"
+                      onClick={handleToggleMobileMenu}
+                    >
+                      Importar CSV
+                    </Link>
+                  </li>
+                )}
+                {esAdmin && (
+                  <li className="mobile-menu-item">
+                    <Link
+                      to="/admin/revisiones"
+                      className="mobile-menu-link"
+                      onClick={handleToggleMobileMenu}
+                    >
+                      Revisar importación
                     </Link>
                   </li>
                 )}
